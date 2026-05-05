@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Perpustakaan Digital Nusantara</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600&display=swap" rel="stylesheet">
+
+<style>
+
+/* DARK MODE */
+body{
+    font-family: 'Quicksand', sans-serif;
+    margin:0;
+    padding:20px;
+    background: linear-gradient(to bottom, #0f3d3e, #082c2c);
+    color:#e0f7f7;
+    transition:0.3s;
+}
+
+/* LIGHT MODE */
+body.light{
+    background: linear-gradient(to bottom, #d0f0f0, #e0ffff);
+    color:#033;
+}
+
+/* MENU TITIK TIGA */
+.menu-container{
+    position: fixed;
+    top: 15px;
+    right: 20px;
+}
+
+.menu-btn{
+    width:45px;
+    height:45px;
+    border-radius:50%;
+    border:none;
+    background:#5f9ea0;
+    color:white;
+    font-size:22px;
+    cursor:pointer;
+}
+
+.menu-dropdown{
+    display:none;
+    position:absolute;
+    right:0;
+    top:55px;
+    background:white;
+    color:black;
+    border-radius:8px;
+    overflow:hidden;
+    min-width:150px;
+    box-shadow:0 5px 15px rgba(0,0,0,0.3);
+}
+
+.menu-dropdown button{
+    width:100%;
+    padding:10px;
+    border:none;
+    background:none;
+    text-align:left;
+    cursor:pointer;
+}
+
+.menu-dropdown button:hover{
+    background:#eee;
+}
+
+/* JUDUL */
+h1{text-align:center;}
+
+/* SEARCH */
+.wadah-pencarian{
+    max-width:600px;
+    margin:20px auto;
+    display:flex;
+    gap:10px;
+}
+
+input{
+    flex:1;
+    padding:10px;
+    border-radius:5px;
+    border:none;
+}
+
+button{
+    background:#5f9ea0;
+    color:white;
+    border:none;
+    padding:10px;
+    border-radius:5px;
+    cursor:pointer;
+}
+
+/* KATALOG */
+.katalog{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(250px,1fr));
+    gap:15px;
+}
+
+/* CARD */
+.card{
+    background:#5f9ea0;
+    padding:10px;
+    border-radius:12px;
+    transition:0.3s;
+    text-align:center;
+}
+
+body.light .card{
+    background:#89b9b9;
+    color:#033;
+}
+
+.card:hover{
+    transform:scale(1.07);
+    box-shadow:0 10px 20px rgba(0,0,0,0.4);
+}
+
+.card img{
+    width:100%;
+    height:200px;
+    object-fit:contain;
+    background:white;
+    border-radius:10px;
+}
+
+/* FORM */
+.form{
+    display:none;
+    max-width:400px;
+    margin:20px auto;
+    background:#0f3d3e;
+    padding:15px;
+    border-radius:10px;
+}
+
+body.light .form{
+    background:white;
+}
+
+.form input{
+    width:100%;
+    margin-bottom:10px;
+    padding:8px;
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- MENU -->
+<div class="menu-container">
+    <button class="menu-btn" onclick="toggleMenu()">⋮</button>
+    <div class="menu-dropdown" id="menu">
+        <button onclick="toggleMode()">🌗 Tema Gelap/Terang</button>
+        <button onclick="ubahBahasa()">🌍 English</button>
+    </div>
+</div>
+
+<h1 id="judulApp">Perpustakaan Digital</h1>
+
+<div class="wadah-pencarian">
+    <input type="text" id="search" placeholder="Cari buku...">
+    <button onclick="cari()" id="btnCari">Cari</button>
+</div>
+
+<div class="katalog" id="katalog"></div>
+
+<div style="text-align:center;margin-top:20px;">
+    <button onclick="toggleForm()">+ Tambah Koleksi</button>
+</div>
+
+<div class="form" id="form">
+    <input type="text" id="judul" placeholder="Judul">
+    <input type="text" id="penulis" placeholder="Penulis">
+    <input type="text" id="tahun" placeholder="Tahun">
+    <input type="text" id="kategori" placeholder="Kategori">
+    <input type="text" id="gambar" placeholder="Link Gambar">
+    <button onclick="tambah()" id="btnSimpan">Simpan</button>
+</div>
+
+<script>
+
+let dataBuku = JSON.parse(localStorage.getItem("dataBuku")) || [
+    {judul:"Atomic Habits", penulis:"James Clear", tahun:"2018", kategori:"Psikologi", gambar:"https://cdn.gramedia.com/uploads/items/9786020633176_.Atomic_Habit.jpg"},
+    {judul:"Dompet Ayah Sepatu Ibu", penulis:"J.S Khairen", tahun:"2023", kategori:"Keluarga", gambar:"https://cdn.gramedia.com/uploads/picture_meta/2023/8/2/b3aojqwzassfg6h7zfvh2h.jpg"},
+    {judul:"Quarter Life Crisis", penulis:"Jewellius", tahun:"2022", kategori:"Psikologi", gambar:"https://cdn.gramedia.com/uploads/picture_meta/2022/12/6/d64tnuhi99tedig7ppabpj.jpg"}
+];
+
+let editIndex = null;
+
+/* MENU */
+function toggleMenu(){
+    let menu = document.getElementById("menu");
+    menu.style.display = menu.style.display === "block" ? "none" : "block";
+}
+
+window.onclick = function(e){
+    if(!e.target.closest(".menu-container")){
+        document.getElementById("menu").style.display = "none";
+    }
+}
+
+/* MODE */
+function toggleMode(){
+    document.body.classList.toggle("light");
+}
+
+/* BAHASA */
+let isEnglish = false;
+
+function ubahBahasa(){
+    isEnglish = !isEnglish;
+
+    if(isEnglish){
+        judulApp.innerText = "Digital Library";
+        search.placeholder = "Search books...";
+        btnCari.innerText = "Search";
+        btnSimpan.innerText = "Save";
+    }else{
+        judulApp.innerText = "Perpustakaan Digital";
+        search.placeholder = "Cari buku...";
+        btnCari.innerText = "Cari";
+        btnSimpan.innerText = "Simpan";
+    }
+}
+
+/* RENDER */
+function render(){
+    katalog.innerHTML = "";
+    dataBuku.forEach((buku,index)=>{
+        katalog.innerHTML += `
+        <div class="card">
+            <img src="${buku.gambar}">
+            <h3>${buku.judul}</h3>
+            <p>${buku.penulis}</p>
+            <small>${buku.tahun} - ${buku.kategori}</small>
+            <br><br>
+            <button onclick="edit(${index})">Edit</button>
+            <button onclick="hapus(${index})">Hapus</button>
+        </div>`;
+    });
+    localStorage.setItem("dataBuku", JSON.stringify(dataBuku));
+}
+
+/* TAMBAH */
+function tambah(){
+    let buku = {
+        judul:judul.value,
+        penulis:penulis.value,
+        tahun:tahun.value,
+        kategori:kategori.value,
+        gambar:gambar.value || "https://via.placeholder.com/200"
+    };
+
+    if(!buku.judul || !buku.penulis){
+        alert("Isi dulu!");
+        return;
+    }
+
+    if(editIndex !== null){
+        dataBuku[editIndex] = buku;
+        editIndex = null;
+    }else{
+        dataBuku.push(buku);
+    }
+
+    render();
+}
+
+/* EDIT */
+function edit(index){
+    let b = dataBuku[index];
+
+    judul.value = b.judul;
+    penulis.value = b.penulis;
+    tahun.value = b.tahun;
+    kategori.value = b.kategori;
+    gambar.value = b.gambar;
+
+    editIndex = index;
+    toggleForm();
+}
+
+/* HAPUS */
+function hapus(index){
+    if(confirm("Hapus buku?")){
+        dataBuku.splice(index,1);
+        render();
+    }
+}
+
+/* SEARCH */
+function cari(){
+    let key = search.value.toLowerCase();
+    document.querySelectorAll(".card").forEach(card=>{
+        card.style.display = card.innerText.toLowerCase().includes(key) ? "block" : "none";
+    });
+}
+
+/* FORM */
+function toggleForm(){
+    form.style.display = form.style.display==="block"?"none":"block";
+}
+
+/* LOAD */
+render();
+
+</script>
+
+</body>
+</html>
